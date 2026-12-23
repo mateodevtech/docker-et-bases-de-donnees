@@ -11,8 +11,8 @@ docker ps --format "table {{.Names}}\t{{.Image}}\t{{.Ports}}" | grep pgadmin
 
 Résultat typique :
 ```
-1Panel-pgadmin4-lSKe    dpage/pgadmin4:9.11    443/tcp, 0.0.0.0:5560->80/tcp
-mutuelle-bss-pgadmin    dpage/pgadmin4:latest   443/tcp, 127.0.0.1:36560->80/tcp
+mon-pgadmin             dpage/pgadmin4:9.11    443/tcp, 0.0.0.0:5560->80/tcp
+projet-x-pgadmin        dpage/pgadmin4:latest   443/tcp, 127.0.0.1:36560->80/tcp
 ```
 
 - `0.0.0.0:5560->80` → accessible depuis l'extérieur sur le port **5560**
@@ -32,7 +32,7 @@ PGADMIN_DEFAULT_PASSWORD=motdepasse123
 
 ## Se connecter à pgAdmin
 
-1. Ouvrir le navigateur : `http://<IP-VPS>:5560`
+1. Ouvrir le navigateur : `http://<IP-VPS>:<port-pgadmin>`
 2. Entrer l'email et le mot de passe trouvés ci-dessus
 3. Tu arrives sur le tableau de bord pgAdmin
 
@@ -42,9 +42,9 @@ Une fois connecté à pgAdmin :
 
 1. **Clic droit** sur "Servers" → "Register" → "Server..."
 2. Onglet **General** :
-   - Name : `KAV` (ou le nom de ton choix)
+   - Name : `taskflow` (ou le nom de ton choix)
 3. Onglet **Connection** :
-   - Host : `kav-postgres-dev` (le nom du conteneur)
+   - Host : `taskflow-db` (le nom du conteneur PostgreSQL)
    - Port : `5432`
    - Maintenance database : `postgres` (ou le nom de la BD)
    - Username : (trouvé via `docker inspect`)
@@ -55,7 +55,7 @@ Une fois connecté à pgAdmin :
 
 | Situation | Host à utiliser |
 |-----------|----------------|
-| pgAdmin et PostgreSQL sont dans le **même réseau Docker** | Nom du conteneur (ex: `kav-postgres-dev`) |
+| pgAdmin et PostgreSQL sont dans le **même réseau Docker** | Nom du conteneur (ex: `taskflow-db`) |
 | pgAdmin est dans un **autre réseau Docker** | IP interne du conteneur ou `host.docker.internal` |
 | PostgreSQL expose un port sur l'hôte | `host.docker.internal` ou IP du VPS |
 
@@ -82,8 +82,8 @@ ssh -L 5560:127.0.0.1:5560 root@<IP-VPS>
 Puis ouvrir `http://localhost:5560` dans ton navigateur.
 
 ## Exercice
-1. Trouve les identifiants de `1Panel-pgadmin4-lSKe`.
+1. Trouve les identifiants du conteneur pgAdmin de ton VPS avec `docker inspect`.
 2. Connecte-toi via le navigateur.
-3. Ajoute le serveur `kav-postgres-dev` (trouve d'abord ses credentials avec `docker inspect`).
-4. Ajoute le serveur `1Panel-postgresql-KvW4` pour voir la base de clepope.
+3. Ajoute un serveur PostgreSQL d'un de tes projets (trouve ses credentials avec `docker inspect`).
+4. Ajoute le serveur PostgreSQL 1Panel pour voir les bases partagées.
 5. Navigue dans les tables d'une des bases.

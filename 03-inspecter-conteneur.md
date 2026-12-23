@@ -30,27 +30,27 @@ docker inspect <conteneur> --format '{{range .Config.Env}}{{println .}}{{end}}' 
 
 Pour un conteneur **PostgreSQL** :
 ```bash
-docker inspect kav-postgres-dev --format '{{range .Config.Env}}{{println .}}{{end}}'
+docker inspect taskflow-db --format '{{range .Config.Env}}{{println .}}{{end}}'
 # Résultat typique :
-# POSTGRES_DB=kav
-# POSTGRES_USER=kav_user
+# POSTGRES_DB=taskflow
+# POSTGRES_USER=taskflow_user
 # POSTGRES_PASSWORD=secret123
 ```
 
 Pour un conteneur **applicatif** (API) :
 ```bash
-docker inspect clepope-api-api-1 --format '{{range .Config.Env}}{{println .}}{{end}}'
+docker inspect taskflow-api --format '{{range .Config.Env}}{{println .}}{{end}}'
 # Résultat typique :
-# DB_HOST=1Panel-postgresql-KvW4
+# DB_HOST=taskflow-db
 # DB_PORT=5432
-# DB_NAME=clepope_db
-# DB_USER=clepope
+# DB_NAME=taskflow
+# DB_USER=taskflow_user
 # DB_PASSWORD=xxx
 ```
 
 Pour **pgAdmin** :
 ```bash
-docker inspect 1Panel-pgadmin4-lSKe --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -iE 'EMAIL|PASS'
+docker inspect <conteneur-pgadmin> --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -iE 'EMAIL|PASS'
 # Résultat typique :
 # PGADMIN_DEFAULT_EMAIL=admin@example.com
 # PGADMIN_DEFAULT_PASSWORD=monmotdepasse
@@ -94,6 +94,6 @@ docker exec -it <conteneur-mongo> mongosh --eval "db.adminCommand('listDatabases
 ```
 
 ## Exercice
-1. Inspecte le conteneur `kav-postgres-dev` pour trouver le nom de la BD, l'utilisateur et le mot de passe.
-2. Inspecte `kav-api-dev` pour vérifier qu'il pointe bien vers `kav-postgres-dev`.
+1. Inspecte un conteneur PostgreSQL de ton VPS pour trouver le nom de la BD, l'utilisateur et le mot de passe.
+2. Inspecte le conteneur API du même projet pour vérifier qu'il pointe bien vers ce PostgreSQL.
 3. Compare les deux : le `DB_HOST` de l'API correspond-il au nom du conteneur PostgreSQL ?

@@ -174,14 +174,14 @@ Chaque type de BD a son propre onglet. Pour chaque BD installée via 1Panel, tu 
 
 ### Exemple concret
 
-Sur ton VPS, `kav-postgres-dev` a été créé par le `docker-compose.yml` de KAV. Il n'apparaît pas dans **Databases** de 1Panel, même s'il tourne parfaitement.
+Un projet "taskflow" dont le `docker-compose.yml` crée son propre conteneur `taskflow-db` (postgres:16-alpine). Ce conteneur n'apparaît pas dans **Databases** de 1Panel, même s'il tourne parfaitement.
 
-En revanche, `1Panel-postgresql-KvW4` a été installé via l'App Store de 1Panel, donc il apparaît.
+En revanche, le PostgreSQL installé via l'App Store de 1Panel (nommé `1Panel-postgresql-xxxx`) apparaît bien.
 
 ### Comment voir les BD "cachées"
 
 **Méthode 1 : Via Docker dans 1Panel**
-1. **Containers** → chercher le conteneur BD (ex: `kav-postgres-dev`)
+1. **Containers** → chercher le conteneur BD (ex: `taskflow-db`)
 2. Cliquer dessus → **Terminal** → exécuter `psql -U user -c "\l"`
 
 **Méthode 2 : Via pgAdmin** (voir module 6)
@@ -189,12 +189,12 @@ En revanche, `1Panel-postgresql-KvW4` a été installé via l'App Store de 1Pane
 **Méthode 3 : En ligne de commande**
 ```bash
 # Lister les bases d'un conteneur PostgreSQL
-docker exec -it kav-postgres-dev psql -U <user> -c "\l"
+docker exec -it taskflow-db psql -U <user> -c "\l"
 ```
 
 **Méthode 4 : Inspecter le conteneur applicatif**
 ```bash
-docker inspect clepope-api-api-1 --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -iE 'DB_|DATABASE'
+docker inspect taskflow-api --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -iE 'DB_|DATABASE'
 ```
 
 ---
@@ -488,13 +488,13 @@ cat /opt/1panel/apps/openresty/openresty/www/sites/<site>/server.conf
 
 ## 16. Configurer un projet complet avec 1Panel
 
-### Scénario : déployer "mon-projet" (API Django + PostgreSQL + Redis + pgAdmin)
+### Scénario : déployer "taskflow" (API Django + PostgreSQL + Redis + pgAdmin)
 
 #### Étape 1 : Installer les services via App Store
 
 1. **App Store** → Installer **PostgreSQL 16**
    - Port : 5432 (interne)
-   - User : `mon_projet_user`
+   - User : `taskflow_user`
    - Password : (générer un mot de passe fort)
 
 2. **App Store** → Installer **Redis 7**
@@ -504,8 +504,8 @@ cat /opt/1panel/apps/openresty/openresty/www/sites/<site>/server.conf
 #### Étape 2 : Créer la base de données
 
 1. **Databases** → **PostgreSQL** → **Create Database**
-   - Name : `mon_projet_db`
-   - User : `mon_projet_user`
+   - Name : `taskflow_db`
+   - User : `taskflow_user`
    - Password : (mot de passe fort)
 
 #### Étape 3 : Déployer l'application
@@ -519,16 +519,16 @@ cat /opt/1panel/apps/openresty/openresty/www/sites/<site>/server.conf
 version: "3.8"
 services:
   api:
-    build: /root/mon-projet
-    container_name: mon-projet-api
+    build: /root/taskflow
+    container_name: taskflow-api
     restart: unless-stopped
     ports:
-      - "127.0.0.1:8080:8000"
+      - "127.0.0.1:8085:8000"
     environment:
-      DB_HOST: 1Panel-postgresql-KvW4
+      DB_HOST: 1Panel-postgresql-xxxx
       DB_PORT: 5432
-      DB_NAME: mon_projet_db
-      DB_USER: mon_projet_user
+      DB_NAME: taskflow_db
+      DB_USER: taskflow_user
       DB_PASSWORD: ${DB_PASSWORD}
       REDIS_URL: redis://1Panel-redis-xxxx:6379/0
     networks:
@@ -542,7 +542,7 @@ networks:
 **Option B : Via SSH classique**
 
 ```bash
-cd /root/mon-projet
+cd /root/taskflow
 docker compose up -d
 ```
 
@@ -552,38 +552,38 @@ Si l'API doit joindre la BD 1Panel :
 
 ```bash
 # Trouver le réseau de la BD 1Panel
-docker inspect 1Panel-postgresql-KvW4 --format '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{println ""}}{{end}}'
+docker inspect 1Panel-postgresql-xxxx --format '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{println ""}}{{end}}'
 
 # Connecter l'API au même réseau
-docker network connect <réseau-1panel> mon-projet-api
+docker network connect <réseau-1panel> taskflow-api
 ```
 
 #### Étape 5 : Configurer le reverse proxy
 
 1. **Websites** → **Create Website** → **Reverse Proxy**
-2. Domain : `api.mondomaine.com`
-3. Proxy : `http://127.0.0.1:8080`
+2. Domain : `taskflow.mondomaine.com`
+3. Proxy : `http://127.0.0.1:8085`
 
 #### Étape 6 : Installer le certificat SSL
 
-1. **Websites** → `api.mondomaine.com` → **HTTPS**
+1. **Websites** → `taskflow.mondomaine.com` → **HTTPS**
 2. **Let's Encrypt** → **HTTP-01** → **Apply**
 
 #### Étape 7 : Configurer les sauvegardes
 
 1. **Cronjobs** → **Create** → Type : **Backup**
-2. Database → `mon_projet_db`
+2. Database → `taskflow_db`
 3. Schedule : tous les jours à 3h
 
 #### Étape 8 : Ouvrir le port dans le pare-feu (si nécessaire)
 
-Le reverse proxy gère le trafic HTTP/HTTPS (ports 80/443). Ne pas ouvrir le port 8080 directement.
+Le reverse proxy gère le trafic HTTP/HTTPS (ports 80/443). Ne pas ouvrir le port 8085 directement.
 
 #### Étape 9 : Vérifier dans pgAdmin
 
-1. Ouvrir pgAdmin (`http://IP:5560`)
-2. Ajouter le serveur `1Panel-postgresql-KvW4`
-3. Vérifier que `mon_projet_db` est bien créée et contient les tables
+1. Ouvrir pgAdmin (`http://IP:<port-pgadmin>`)
+2. Ajouter le serveur PostgreSQL 1Panel
+3. Vérifier que `taskflow_db` est bien créée et contient les tables
 
 ---
 
@@ -632,49 +632,50 @@ systemctl restart 1panel
 
 ---
 
-## 18. Ce qu'on a fait ensemble (session réelle)
+## 18. Méthode complète : retrouver une BD introuvable
 
-Voici la démarche exacte qu'on a suivie pour trouver la BD de **clepope** :
+Voici la démarche type quand un projet tourne mais que tu ne trouves pas sa BD :
 
-### 1. Lister les conteneurs
+### 1. Lister les conteneurs du projet
 ```bash
-docker ps
+docker ps --format "table {{.Names}}\t{{.Image}}" | grep -i "<nom-projet>"
 ```
-→ On voit `clepope-api-api-1` et `clepope-api-preprod-api-1` mais **aucun conteneur BD** avec le nom "clepope".
+→ Si tu vois un conteneur API mais **aucun conteneur BD** → la BD est partagée ou externe.
 
-### 2. Identifier les BD candidates
-On repère les conteneurs BD du VPS : `1Panel-postgresql-KvW4`, `kav-postgres-dev`, `medico-api-db-1`, etc.
-
-### 3. Tenter une connexion directe au PostgreSQL 1Panel
+### 2. Identifier les BD candidates sur le VPS
 ```bash
-docker exec -it 1Panel-postgresql-KvW4 psql -U postgres -c "\l"
-# ERREUR : role "postgres" does not exist
+docker ps --format "{{.Names}}\t{{.Image}}" | grep -iE "postgres|mysql|mongo"
 ```
-→ Le rôle par défaut n'est pas `postgres`. 1Panel utilise un autre nom d'utilisateur.
+→ Liste tous les conteneurs BD du serveur.
+
+### 3. Tenter une connexion directe
+```bash
+docker exec -it <conteneur-postgres> psql -U postgres -c "\l"
+```
+Si erreur `role "postgres" does not exist` → le rôle par défaut a un autre nom.
 
 ### 4. Trouver le bon utilisateur
 ```bash
-docker inspect 1Panel-postgresql-KvW4 --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -iE 'USER|PASS|DB'
+docker inspect <conteneur-postgres> --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -iE 'USER|PASS|DB'
 ```
 → Donne le `POSTGRES_USER` correct.
 
 ### 5. Chercher dans 1Panel (interface web)
 - Accès à 1Panel via `1pctl user-info`
-- Onglet **Databases** → la base clepope **n'apparaît pas**
-- Raison : la base a été créée par le projet lui-même, pas par 1Panel
+- Onglet **Databases** → si la base **n'apparaît pas** → elle a été créée en dehors de 1Panel (voir section 5)
 
-### 6. Trouver la config BD de clepope
+### 6. Inspecter le conteneur applicatif
 ```bash
-docker inspect clepope-api-api-1 --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -iE 'DB_|DATABASE|HOST|PORT|USER|PASS'
+docker inspect <conteneur-api> --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -iE 'DB_|DATABASE|HOST|PORT|USER|PASS'
 ```
 → Donne exactement l'hôte, le port, le nom de la base et les credentials.
 
 ### 7. Accéder via pgAdmin
 ```bash
 # Trouver les identifiants pgAdmin
-docker inspect 1Panel-pgadmin4-lSKe --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -iE 'EMAIL|PASS'
+docker inspect <conteneur-pgadmin> --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -iE 'EMAIL|PASS'
 ```
-→ Se connecter à `http://IP:5560` avec ces credentials, puis ajouter le serveur PostgreSQL avec les infos trouvées à l'étape 6.
+→ Se connecter à `http://IP:<port>` avec ces credentials, puis ajouter le serveur PostgreSQL avec les infos trouvées à l'étape 6.
 
-### Leçon retenue
+### Leçon
 **1Panel ne voit pas tout.** C'est un outil de gestion, pas un scanner. Pour les BD créées en dehors de 1Panel, il faut utiliser `docker inspect` et pgAdmin.

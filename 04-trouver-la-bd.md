@@ -12,12 +12,10 @@ docker ps --format "table {{.Names}}\t{{.Image}}" | grep -i "<nom-projet>"
 
 **Exemple :**
 ```bash
-docker ps --format "table {{.Names}}\t{{.Image}}" | grep -i "medico"
-# medico-api-db-1          postgres:15-alpine      ← BD trouvée !
-# medico-api-mongo-1       mongo:7
-# medico-api-redis-1       redis:alpine
-# medico-api-app-1         medico-api-app
-# ...
+docker ps --format "table {{.Names}}\t{{.Image}}" | grep -i "taskflow"
+# taskflow-api-db-1          postgres:16-alpine      ← BD trouvée !
+# taskflow-api-redis-1       redis:alpine
+# taskflow-api-app-1         taskflow-api-app
 ```
 
 Si tu vois un conteneur `postgres`, `mysql` ou `mongo` avec le nom du projet → c'est sa BD.
@@ -30,15 +28,15 @@ Certains projets n'ont pas leur propre conteneur BD (ils partagent une BD géré
 docker inspect <conteneur-api-du-projet> --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -iE 'DB_|DATABASE|POSTGRES|MYSQL|MONGO|HOST|PORT|USER|PASS'
 ```
 
-**Exemple avec clepope :**
+**Exemple avec un projet "invoicehub" sans BD propre :**
 ```bash
-docker inspect clepope-api-api-1 --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -iE 'DB_|DATABASE|HOST'
-# DB_HOST=1Panel-postgresql-KvW4
-# DB_NAME=clepope
+docker inspect invoicehub-api-1 --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -iE 'DB_|DATABASE|HOST'
+# DB_HOST=1Panel-postgresql-abcd
+# DB_NAME=invoicehub
 # DB_PORT=5432
 ```
 
-→ clepope utilise le PostgreSQL partagé `1Panel-postgresql-KvW4`.
+→ invoicehub utilise le PostgreSQL partagé installé via 1Panel.
 
 ### Étape 3 : Vérifier le fichier `.env` ou `docker-compose.yml`
 
@@ -82,7 +80,7 @@ Le projet a-t-il un conteneur BD propre ?
 ```
 
 ## Exercice
-Trouve la BD de chacun de ces projets sur ton VPS :
-1. `nexora-forms` (facile : BD propre)
-2. `clepope` (moyen : BD partagée)
-3. `cercle-blunch` (cherche dans docker-compose ou .env)
+Sur ton VPS, choisis 3 projets et trouve la BD de chacun :
+1. Un projet avec sa propre BD (facile)
+2. Un projet sans BD propre — BD partagée (moyen)
+3. Un projet dont tu ne connais rien — cherche dans docker-compose ou .env (difficile)

@@ -8,11 +8,11 @@ docker exec -it <conteneur-postgres> psql -U <utilisateur> -d <nom-base>
 
 **Exemples :**
 ```bash
-# KAV
-docker exec -it kav-postgres-dev psql -U kav_user -d kav
+# Projet taskflow (BD propre)
+docker exec -it taskflow-db psql -U taskflow_user -d taskflow
 
-# Conteneur 1Panel
-docker exec -it 1Panel-postgresql-KvW4 psql -U <utilisateur> -d <nom-base>
+# PostgreSQL 1Panel (BD partagée)
+docker exec -it <conteneur-postgresql-1panel> psql -U <utilisateur> -d <nom-base>
 ```
 
 ## Erreur fréquente : "role does not exist"
@@ -80,8 +80,8 @@ psql -h 127.0.0.1 -p <port-publié> -U <utilisateur> -d <nom-base>
 
 **Exemple :**
 ```bash
-# medico-api-db-1 expose le port 5455
-psql -h 127.0.0.1 -p 5455 -U medico_user -d medico
+# taskflow-db expose le port 5455
+psql -h 127.0.0.1 -p 5455 -U taskflow_user -d taskflow
 ```
 
 ## Faire un dump (sauvegarde)
@@ -105,6 +105,6 @@ docker exec -i <conteneur-postgres> pg_restore -U <utilisateur> -d <nom-base> < 
 ```
 
 ## Exercice
-1. Connecte-toi à `kav-postgres-dev` et liste les tables.
-2. Fais un dump de la base KAV dans `/root/backups/`.
+1. Connecte-toi à un conteneur PostgreSQL de ton VPS et liste les tables.
+2. Fais un dump d'une base dans `/root/backups/`.
 3. Essaie de te connecter à `1Panel-postgresql-KvW4` : trouve d'abord le bon utilisateur.
